@@ -14,6 +14,7 @@ class Settings(BaseModel):
         "https://mongodb-fast-api-latest-1.onrender.com",
     )
     request_timeout: float = float(getenv("REQUEST_TIMEOUT", "20"))
+    store_request_interval: float = float(getenv("STORE_REQUEST_INTERVAL", "0.4"))
     api_key: str | None = getenv("API_KEY")
     allowed_origins: str = getenv("ALLOWED_ORIGINS", "")
     allowed_hosts: str = getenv("ALLOWED_HOSTS", "*")
