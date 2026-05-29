@@ -47,7 +47,7 @@ cp .env.example .env
 .venv/bin/python main.py
 ```
 
-Docs run at `http://127.0.0.1:8000/docs`.
+Docs run at `http://127.0.0.1:8003/docs` by default. Set `PORT` to override.
 
 ## Docker Image
 

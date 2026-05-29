@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.config import get_settings
-from app.logging import RequestLogMiddleware
+from app.logging import RequestLogMiddleware, logger
 from app.routes import boards, health, projects, tasks
 from app.security import ApiKeyMiddleware
 
@@ -11,6 +11,16 @@ from app.security import ApiKeyMiddleware
 settings = get_settings()
 origins = [item.strip() for item in settings.allowed_origins.split(",") if item.strip()]
 hosts = [item.strip() for item in settings.allowed_hosts.split(",") if item.strip()]
+allow_all_origins = "*" in origins
+logger.info(
+    "app.config store_api_url=%s request_timeout=%s store_request_interval=%s api_key_configured=%s allowed_origins=%s allowed_hosts=%s",
+    settings.store_api_url,
+    settings.request_timeout,
+    settings.store_request_interval,
+    bool(settings.api_key),
+    origins or ["*"],
+    hosts or ["*"],
+)
 
 app = FastAPI(
     title="Solo Trello Clone API",
@@ -28,9 +38,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts or ["*"])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=bool(origins),
+    allow_credentials=not allow_all_origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["content-type", "x-api-key"],
+    allow_headers=["content-type", "x-api-key", "x-request-id"],
 )
 app.add_middleware(ApiKeyMiddleware)
 

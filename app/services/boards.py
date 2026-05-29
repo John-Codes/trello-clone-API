@@ -32,7 +32,11 @@ async def update(board_id: str, payload: BoardUpdate) -> dict:
 
 
 async def delete(board_id: str) -> None:
+    from app.services import tasks
+
     await get(board_id)
+    for task in await tasks.list_all(board_id, limit=500, skip=0):
+        await tasks.delete(task["id"])
     await store.delete(board_id)
 
 

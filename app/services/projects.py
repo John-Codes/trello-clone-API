@@ -25,5 +25,9 @@ async def update(project_id: str, payload: ProjectUpdate) -> dict:
 
 
 async def delete(project_id: str) -> None:
+    from app.services import boards
+
     await get(project_id)
+    for board in await boards.list_all(project_id, limit=200, skip=0):
+        await boards.delete(board["id"])
     await store.delete(project_id)

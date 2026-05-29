@@ -1,8 +1,11 @@
+from fastapi import HTTPException
+
 from app.constants import APP_NAME, TASK_TYPE
 from app.schemas.task import TaskCreate, TaskUpdate
 from app.services import boards
-from app.services.base import base_record, require_app, update_record
+from app.services.base import base_record, require_app
 from app.store import store
+from app.time import utc_now
 
 
 async def create(payload: TaskCreate) -> dict:
@@ -26,7 +29,17 @@ async def get(task_id: str) -> dict:
 
 async def update(task_id: str, payload: TaskUpdate) -> dict:
     await get(task_id)
-    changes = update_record(payload.model_dump(mode="json"))
+    data = payload.model_dump(mode="json")
+    changes = {key: value for key, value in data.items() if value is not None}
+    clearable = {"agent_model_name", "agent_model_instance", "agent_assigned_at"}
+    for field in clearable:
+        if field in payload.model_fields_set and data[field] is None:
+            changes[field] = None
+    if not changes:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    changes["updated_at"] = utc_now()
+    if changes.get("board_id") is not None:
+        await boards.require_board(changes["board_id"])
     return require_app(await store.update(task_id, changes), TASK_TYPE)
 
 
