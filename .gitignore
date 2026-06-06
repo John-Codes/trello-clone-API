@@ -6,3 +6,13 @@ __pycache__/
 .coverage
 htmlcov/
 .DS_Store
+
+# Local environment and network secrets
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+.tailscale
+.tailscale.*

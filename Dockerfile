@@ -14,6 +14,6 @@ RUN chown -R appuser:appuser /app
 
 USER appuser
 
-EXPOSE 8000
+EXPOSE 8003
 
 CMD ["python", "main.py"]

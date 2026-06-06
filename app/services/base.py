@@ -9,6 +9,7 @@ from app.time import utc_now
 def base_record(record_type: str) -> dict[str, Any]:
     stamp = utc_now()
     return {
+        "workspace_id": "local",
         "app": APP_NAME,
         "record_type": record_type,
         "schema_version": SCHEMA_VERSION,

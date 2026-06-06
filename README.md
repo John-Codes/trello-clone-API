@@ -2,6 +2,13 @@
 
 A minimal Trello-style REST API for projects, boards, tasks, and task todos.
 
+## SafePrevent v0 Contract
+
+SafePrevent v0 is single-user only. This API runs for one local app instance.
+There is no auth, no roles, no multi-user mode, no workspace switching, and no
+setup endpoint. Stored records must include `workspace_id="local"` internally as
+the silent v0 data standard.
+
 This service is intentionally small and predictable: useful for solo-dev
 Trello clone apps, internal tools, dashboards, and AI agents that need a
 simple task board they can read and update through HTTP.
@@ -30,6 +37,7 @@ Stored records are tagged to avoid conflicts:
 
 ```json
 {
+  "workspace_id": "local",
   "app": "trello_clone_api",
   "schema_version": 1,
   "record_type": "trello_task"
@@ -52,13 +60,35 @@ Docs run at `http://127.0.0.1:8003/docs` by default. Set `PORT` to override.
 ## Docker Image
 
 ```bash
-efexzium/trello-clone-api:latest
+efexzium/safe-prevent-trello-clone-api:dev
 ```
 
-Run it:
+Build:
 
 ```bash
-docker run -p 8000:8000 -e API_KEY=change-me efexzium/trello-clone-api:latest
+docker build -t safe-prevent-trello-clone-api:dev .
+docker tag safe-prevent-trello-clone-api:dev efexzium/safe-prevent-trello-clone-api:dev
+```
+
+Run it for Flutter dev mode:
+
+```bash
+docker run -d \
+  --name safe-prevent-trello-clone-api-dev \
+  -p 8003:8003 \
+  safe-prevent-trello-clone-api:dev
+```
+
+Health check:
+
+```bash
+curl -s http://127.0.0.1:8003/ping
+```
+
+Push:
+
+```bash
+docker push efexzium/safe-prevent-trello-clone-api:dev
 ```
 
 ## Security
