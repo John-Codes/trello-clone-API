@@ -23,6 +23,17 @@ class AgentFriendlyXmlToolTests(unittest.TestCase):
         self.assertIn("/tools/trello_clone_agent_friendly_xml", paths)
         self.assertIn("/tools/trello_clone_agent_friendly_xml/install", paths)
 
+    def test_install_contract_is_agent_ready(self):
+        response = self.client.get("/tools/trello_clone_agent_friendly_xml/install")
+        body = response.json()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(body["request_contract"]["method"], "POST")
+        self.assertIn("body", body["request_contract"]["body"])
+        self.assertIn("create_task", body["examples"])
+        self.assertIn("board_id", body["required_fields_by_action"]["create_task"])
+        self.assertIn("call_trello_xml", body["llm_side_python_client"])
+
     def test_invalid_xml_returns_xml_error(self):
         response = self.post_tool("<action>health")
 

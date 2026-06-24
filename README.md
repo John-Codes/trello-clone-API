@@ -58,36 +58,104 @@ store, returning the upstream store health payload.
 
 ## Agent-Friendly XML Install
 
-An agent host can discover the tool at runtime:
+Production tool URL:
 
 ```bash
-curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml
-curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml/install
+https://safe-prevent-trello-clone-api-dev.onrender.com/tools/trello_clone_agent_friendly_xml
 ```
 
-Run an XML tool call:
+An agent host can discover the tool contract at runtime:
 
 ```bash
-curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml \
+curl -s https://safe-prevent-trello-clone-api-dev.onrender.com/tools/trello_clone_agent_friendly_xml
+curl -s https://safe-prevent-trello-clone-api-dev.onrender.com/tools/trello_clone_agent_friendly_xml/install
+```
+
+Run an XML tool call. The HTTP body is JSON, but the agent contract is XML in
+the `body` field:
+
+```bash
+curl -s https://safe-prevent-trello-clone-api-dev.onrender.com/tools/trello_clone_agent_friendly_xml \
   -H 'Content-Type: application/json' \
   -d '{"body":"<action>health</action>"}'
 ```
 
-Create a task:
+Minimal LLM-side client:
+
+```python
+import requests
+
+TRELLO_TOOL_URL = "https://safe-prevent-trello-clone-api-dev.onrender.com/tools/trello_clone_agent_friendly_xml"
+
+
+def call_trello_xml(xml_body: str) -> str:
+    response = requests.post(
+        TRELLO_TOOL_URL,
+        json={"body": xml_body},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.text
+```
+
+Agent flow:
+
+1. Call `<action>health</action>`.
+2. Create a project and store the returned `project_id`.
+3. Create a board with that `project_id` and store the returned `board_id`.
+4. Create tasks with that `board_id` and store returned `task_id` values.
+5. Add todos with `task_id` and store returned `todo_id` values.
+6. Delete only when the user explicitly asks.
+
+Create project:
+
+```xml
+<action>create_project</action>
+<name>My Project</name>
+<description>Optional description</description>
+```
+
+Create board:
+
+```xml
+<action>create_board</action>
+<project_id>PROJECT_ID_HERE</project_id>
+<name>Backlog</name>
+```
+
+Create task:
 
 ```xml
 <action>create_task</action>
-<board_id>board id here</board_id>
+<board_id>BOARD_ID_HERE</board_id>
 <title>Ship the MVP</title>
+<description>Smallest useful version</description>
 <priority>3</priority>
+```
+
+Add todo:
+
+```xml
+<action>add_todo</action>
+<task_id>TASK_ID_HERE</task_id>
+<title>Verify deploy</title>
 ```
 
 Delete actions require explicit confirmation:
 
 ```xml
 <action>delete_task</action>
-<task_id>task id here</task_id>
+<task_id>TASK_ID_HERE</task_id>
 <confirm_delete>true</confirm_delete>
+```
+
+Response shape:
+
+```xml
+<trello_clone_result>
+  <ok>true</ok>
+  <body>...</body>
+</trello_clone_result>
 ```
 
 Agent XML actions: `health`, `list_projects`, `create_project`, `get_project`,
