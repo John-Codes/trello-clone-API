@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from app.config import get_settings
 from app.logging import current_request_id, logger
+from app.store_error_detail import store_error_detail, store_network_error_detail
 
 
 RETRY_STATUS = {429, 502, 503, 504}
@@ -89,7 +90,7 @@ class StoreClient:
                 await self._pace()
                 return await client.request(method, url, **kwargs)
         except httpx.TimeoutException as exc:
-            detail = self._network_detail(exc)
+            detail = store_network_error_detail(exc, method, path, self.timeout)
             logger.exception(
                 "store.timeout id=%s method=%s path=%s timeout=%s error=%s",
                 current_request_id(),
@@ -100,7 +101,7 @@ class StoreClient:
             )
             raise HTTPException(status_code=502, detail=detail) from exc
         except httpx.ConnectError as exc:
-            detail = self._network_detail(exc)
+            detail = store_network_error_detail(exc, method, path, self.timeout)
             logger.exception(
                 "store.connection_error id=%s method=%s path=%s error=%s",
                 current_request_id(),
@@ -110,7 +111,7 @@ class StoreClient:
             )
             raise HTTPException(status_code=502, detail=detail) from exc
         except httpx.HTTPError as exc:
-            detail = self._network_detail(exc)
+            detail = store_network_error_detail(exc, method, path, self.timeout)
             logger.exception(
                 "store.network_error id=%s method=%s path=%s error=%s",
                 current_request_id(),
@@ -145,11 +146,7 @@ class StoreClient:
                 self._rate_limit_headers(response),
                 response.text[:500],
             )
-            detail = {
-                "error": "upstream_store_error",
-                "status_code": response.status_code,
-                "body": response.text,
-            }
+            detail = store_error_detail(response, method, path)
             raise HTTPException(status_code=response.status_code, detail=detail)
         return response.json() if response.content else None
 
@@ -172,9 +169,6 @@ class StoreClient:
             for key, value in response.headers.items()
             if "rate" in key.lower() or key.lower() == "retry-after"
         }
-
-    def _network_detail(self, exc: httpx.HTTPError) -> str:
-        return str(exc) or exc.__class__.__name__
 
 
 store = StoreClient()

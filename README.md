@@ -1,43 +1,36 @@
 # Solo Trello Clone API
 
-A minimal Trello-style REST API for projects, boards, tasks, and task todos.
+Tiny Trello-style task state for solo founders, internal tools, dashboards, and
+AI agents.
 
-## SafePrevent v0 Contract
+This is built for startup speed: simple REST JSON for apps, agent-friendly XML
+for open-source LLMs, one obvious data model, and small files that are easy to
+debug at 3 AM.
 
-SafePrevent v0 is single-user only. This API runs for one local app instance.
-There is no auth, no roles, no multi-user mode, no workspace switching, and no
-setup endpoint. Stored records must include `workspace_id="local"` internally as
-the silent v0 data standard.
+[Deploy on Railway](https://railway.com/new)
 
-This service is intentionally small and predictable: useful for solo-dev
-Trello clone apps, internal tools, dashboards, and AI agents that need a
-simple task board they can read and update through HTTP.
+The Railway link opens a new project. Use the Docker image below and set
+`STORE_API_URL` to your MongoDB Fast API URL.
 
-## Why This Exists
+## Why Use It
 
-AI agents work better when their task state is explicit, structured, and easy
-to mutate. This API gives agents and apps a clean board model without needing
-to know MongoDB directly.
+- Gives agents real project, board, task, and todo state.
+- Keeps task state outside the LLM repo.
+- Works with normal REST JSON clients.
+- Adds an XML tool endpoint that small/open-source LLMs can call reliably.
+- Uses a generic MongoDB Fast API backend, so apps do not touch Mongo directly.
+- Keeps the MVP contract single-user and simple: no accounts, roles, JWTs, or
+  workspace switching.
+- Code is intentionally boring: clear names, feature folders, small files, and
+  no clever framework ceremony.
 
-- Projects group work.
-- Boards belong to projects.
-- Tasks belong to boards.
-- Todos live inside tasks with `created_at` and `done_at` timestamps.
-- Records are namespaced for a shared generic Mongo store.
+## MVP Contract
 
-## Storage
-
-The API uses this MongoDB Fast API as its backing store:
-
-```bash
-https://mongodb-fast-api-latest-2.onrender.com
-```
-
-Stored records are tagged to avoid conflicts:
+SafePrevent v0 is single-user only. This API runs for one app/agent stack.
+Stored records use `workspace_id="local"` internally and are tagged with:
 
 ```json
 {
-  "workspace_id": "local",
   "app": "trello_clone_api",
   "schema_version": 1,
   "record_type": "trello_task"
@@ -45,6 +38,83 @@ Stored records are tagged to avoid conflicts:
 ```
 
 Record types are `trello_project`, `trello_board`, and `trello_task`.
+
+## Storage
+
+Default backing store:
+
+```bash
+https://mongodb-fast-api-latest-2.onrender.com
+```
+
+Override it with:
+
+```env
+STORE_API_URL=https://your-mongodb-fast-api.example.com
+```
+
+`/ping` checks only this API. `/health` checks this API and the upstream Mongo
+store, returning the upstream store health payload.
+
+## Agent-Friendly XML Install
+
+An agent host can discover the tool at runtime:
+
+```bash
+curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml
+curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml/install
+```
+
+Run an XML tool call:
+
+```bash
+curl -s http://127.0.0.1:8003/tools/trello_clone_agent_friendly_xml \
+  -H 'Content-Type: application/json' \
+  -d '{"body":"<action>health</action>"}'
+```
+
+Create a task:
+
+```xml
+<action>create_task</action>
+<board_id>board id here</board_id>
+<title>Ship the MVP</title>
+<priority>3</priority>
+```
+
+Delete actions require explicit confirmation:
+
+```xml
+<action>delete_task</action>
+<task_id>task id here</task_id>
+<confirm_delete>true</confirm_delete>
+```
+
+Agent XML actions: `health`, `list_projects`, `create_project`, `get_project`,
+`update_project`, `delete_project`, `list_boards`, `create_board`, `get_board`,
+`update_board`, `delete_board`, `list_tasks`, `create_task`, `get_task`,
+`update_task`, `delete_task`, `add_todo`, `update_todo`, `delete_todo`.
+
+## REST JSON
+
+The normal app API stays JSON-first:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/ping` | App liveness |
+| `GET` | `/health` | App plus upstream store readiness |
+| `POST` | `/projects` | Create a project |
+| `GET` | `/projects` | List projects |
+| `GET` | `/projects/{id}` | Get a project |
+| `PATCH` | `/projects/{id}` | Update a project |
+| `DELETE` | `/projects/{id}` | Delete a project and child boards/tasks |
+| `POST` | `/boards` | Create a board |
+| `GET` | `/boards?project_id=...` | List boards |
+| `POST` | `/tasks` | Create a task |
+| `GET` | `/tasks?board_id=...` | List tasks |
+| `PATCH` | `/tasks/{id}` | Update a task |
+| `POST` | `/tasks/{id}/todos` | Add a todo |
+| `PATCH` | `/tasks/{id}/todos/{todo_id}` | Update/complete a todo |
 
 ## Local Setup
 
@@ -55,39 +125,30 @@ cp .env.example .env
 .venv/bin/python main.py
 ```
 
-Docs run at `http://127.0.0.1:8003/docs` by default. Set `PORT` to override.
+Docs run at `http://127.0.0.1:8003/docs`.
 
-## Docker Image
+## Docker
+
+Image:
 
 ```bash
 efexzium/safe-prevent-trello-clone-api:dev
 ```
 
-Build:
-
-```bash
-docker build -t safe-prevent-trello-clone-api:dev .
-docker tag safe-prevent-trello-clone-api:dev efexzium/safe-prevent-trello-clone-api:dev
-```
-
-Run it for Flutter dev mode:
+Run:
 
 ```bash
 docker run -d \
   --name safe-prevent-trello-clone-api-dev \
   -p 8003:8003 \
-  safe-prevent-trello-clone-api:dev
+  -e STORE_API_URL=https://mongodb-fast-api-latest-2.onrender.com \
+  efexzium/safe-prevent-trello-clone-api:dev
 ```
 
-Health check:
+Build and push:
 
 ```bash
-curl -s http://127.0.0.1:8003/ping
-```
-
-Push:
-
-```bash
+docker build -t efexzium/safe-prevent-trello-clone-api:dev .
 docker push efexzium/safe-prevent-trello-clone-api:dev
 ```
 
@@ -96,23 +157,6 @@ docker push efexzium/safe-prevent-trello-clone-api:dev
 - `API_KEY` enables `x-api-key` auth for non-health endpoints.
 - `ALLOWED_ORIGINS` limits browser clients by origin.
 - The Docker image runs as a non-root user.
-
-## Endpoints
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/health` | Check upstream store health |
-| `POST` | `/projects` | Create a project |
-| `GET` | `/projects` | List projects |
-| `GET` | `/projects/{id}` | Get a project |
-| `PATCH` | `/projects/{id}` | Update a project |
-| `POST` | `/boards` | Create a board |
-| `GET` | `/boards?project_id=...` | List boards |
-| `POST` | `/tasks` | Create a task |
-| `GET` | `/tasks?board_id=...` | List tasks |
-| `PATCH` | `/tasks/{id}` | Update a task |
-| `POST` | `/tasks/{id}/todos` | Add a todo |
-| `PATCH` | `/tasks/{id}/todos/{todo_id}` | Update/complete a todo |
 
 ## Testing
 
@@ -125,5 +169,11 @@ python3 -m unittest discover -s tests -v
 Live e2e creates temporary records, verifies the full flow, and deletes them:
 
 ```bash
-python3 scripts/e2e_live.py
+E2E_BASE_URL=http://127.0.0.1:8003 python3 scripts/e2e_live.py
 ```
+
+## Support
+
+[Donate with PayPal](https://www.paypal.com/donate/?hosted_button_id=FZ9WS28696JQC)
+
+Coffee link: add your Buy Me a Coffee or Ko-fi URL here.
