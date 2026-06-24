@@ -30,7 +30,7 @@ to know MongoDB directly.
 The API uses this MongoDB Fast API as its backing store:
 
 ```bash
-https://mongodb-fast-api-latest-1.onrender.com
+https://mongodb-fast-api-latest-2.onrender.com
 ```
 
 Stored records are tagged to avoid conflicts:

@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.config import get_settings
+from app.agent_friendly_xml_tool_endpoints import router as agent_friendly_xml_router
 from app.logging import RequestLogMiddleware, logger
 from app.routes import boards, health, projects, tasks
 from app.security import ApiKeyMiddleware
@@ -45,6 +46,7 @@ app.add_middleware(
 app.add_middleware(ApiKeyMiddleware)
 
 app.include_router(health.router)
+app.include_router(agent_friendly_xml_router)
 app.include_router(projects.router)
 app.include_router(boards.router)
 app.include_router(tasks.router)

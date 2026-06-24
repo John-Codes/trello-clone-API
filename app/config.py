@@ -11,7 +11,7 @@ load_dotenv()
 class Settings(BaseModel):
     store_api_url: str = getenv(
         "STORE_API_URL",
-        "https://mongodb-fast-api-latest-1.onrender.com",
+        "https://mongodb-fast-api-latest-2.onrender.com",
     )
     request_timeout: float = float(getenv("REQUEST_TIMEOUT", "20"))
     store_request_interval: float = float(getenv("STORE_REQUEST_INTERVAL", "0.4"))
