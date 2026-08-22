@@ -14,10 +14,11 @@ origins = [item.strip() for item in settings.allowed_origins.split(",") if item.
 hosts = [item.strip() for item in settings.allowed_hosts.split(",") if item.strip()]
 allow_all_origins = "*" in origins
 logger.info(
-    "app.config store_api_url=%s request_timeout=%s store_request_interval=%s api_key_configured=%s allowed_origins=%s allowed_hosts=%s",
-    settings.store_api_url,
+    "app.config mongo_uri=%s db_name=%s workspace_id=%s request_timeout=%s api_key_configured=%s allowed_origins=%s allowed_hosts=%s",
+    settings.mongo_uri[:50] + "..." if settings.mongo_uri else "NOT_SET",
+    settings.db_name,
+    settings.workspace_id,
     settings.request_timeout,
-    settings.store_request_interval,
     bool(settings.api_key),
     origins or ["*"],
     hosts or ["*"],
@@ -29,7 +30,7 @@ app = FastAPI(
     description=(
         "Use this API to keep lightweight board state for solo apps and AI agents. "
         "Start with `POST /projects`, then create boards, tasks, and task todos. "
-        "`/ping` checks this app only; `/health` also checks the upstream Mongo store."
+        "`/ping` checks this app only; `/health` checks MongoDB connectivity."
     ),
     version="1.1.0",
 )

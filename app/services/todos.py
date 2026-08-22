@@ -4,6 +4,7 @@ from fastapi import HTTPException
 
 from app.schemas.task import TodoCreate, TodoUpdate
 from app.services import tasks
+from app.data import get_trello_crud
 from app.time import utc_now
 
 
@@ -28,7 +29,8 @@ async def add(task_id: str, payload: TodoCreate) -> dict:
         "done_at": None,
     }
     todos.append(todo)
-    await tasks.store.update(task_id, {"todos": todos, "updated_at": utc_now()})
+    crud = await get_trello_crud()
+    await crud.update_task_todos(task_id, todos)
     return todo
 
 
@@ -40,7 +42,8 @@ async def update(task_id: str, todo_id: str, payload: TodoUpdate) -> dict:
         todo["title"] = payload.title
     if payload.done is not None:
         todo["done_at"] = utc_now() if payload.done else None
-    await tasks.store.update(task_id, {"todos": todos, "updated_at": utc_now()})
+    crud = await get_trello_crud()
+    await crud.update_task_todos(task_id, todos)
     return todo
 
 
@@ -49,4 +52,5 @@ async def delete(task_id: str, todo_id: str) -> None:
     todos = _todos(task)
     _find(todos, todo_id)
     kept = [todo for todo in todos if todo.get("id") != todo_id]
-    await tasks.store.update(task_id, {"todos": kept, "updated_at": utc_now()})
+    crud = await get_trello_crud()
+    await crud.update_task_todos(task_id, kept)

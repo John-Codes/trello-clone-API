@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.store import store
+from app.data import get_trello_crud
 
 
 router = APIRouter(tags=["health"])
@@ -8,7 +8,8 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 async def health_check():
-    upstream = await store.health()
+    crud = await get_trello_crud()
+    upstream = await crud.crud.ping()
     return {"status": "healthy", "store": upstream}
 
 
