@@ -1,21 +1,12 @@
 FROM python:3.12-slim
 
-WORKDIR /app
-
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Production environment variables (injected at runtime via Render env vars)
-ENV DB_NAME=mystore
-ENV WORKSPACE_ID=local
-ENV REQUEST_TIMEOUT=20
-ENV API_KEY=
-ENV ALLOWED_ORIGINS=*
-ENV ALLOWED_HOSTS=*
+WORKDIR /app
 
-# Copy and install mongodb-crud from local source
-COPY mongodb-crud ./mongodb-crud
-RUN pip install --no-cache-dir ./mongodb-crud
+# Install mongodb-crud from GitHub (avoids local copy issues)
+RUN pip install --no-cache-dir git+https://github.com/John-Codes/mongodb-crud.git
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
