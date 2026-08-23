@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mongodb-crud"
+version = "0.1.0"
+description = "Generic multi-tenant CRUD helpers for MongoDB Atlas in Python, scoped by workspace_id and user_id."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "John Codes", email = "efexzium@gmail.com" }]
+keywords = ["mongodb", "atlas", "crud", "motor", "pymongo", "multi-tenant"]
+requires-python = ">=3.9"
+dependencies = [
+    "motor>=3.3",
+    "pymongo>=4.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.urls]
+Homepage = "https://github.com/John-Codes/mongodb-crud"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
